@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Google Calc Pro</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#202124">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #202124; --calc-bg: #303134; --text-primary: #ffffff;
+            --text-secondary: #9aa0a6; --btn-num-bg: #3c4043; --btn-op-bg: #5f6368;
+            --btn-eq-bg: #8ab4f8; --btn-eq-text: #202124;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Roboto', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-color); height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        .calculator { background-color: var(--calc-bg); padding: 24px; border-radius: 32px; width: 100%; max-width: 400px; height: 100%; max-height: 700px; display: flex; flex-direction: column; justify-content: flex-end; }
+        .display-container { text-align: right; padding: 20px; flex-grow: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+        #history-display { color: var(--text-secondary); font-size: 1.4rem; min-height: 30px; margin-bottom: 8px; }
+        #main-display { color: var(--text-primary); font-size: 4rem; font-weight: 400; overflow: hidden; }
+        .buttons-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+        button { width: 100%; aspect-ratio: 1/1; border-radius: 50%; border: none; font-size: 1.6rem; cursor: pointer; background-color: var(--btn-num-bg); color: var(--text-primary); transition: all 0.2s; display: flex; justify-content: center; align-items: center; }
+        button:active { transform: scale(0.9); background-color: #505458; }
+        .btn-op { background-color: var(--btn-op-bg); }
+        .btn-blue { color: var(--btn-eq-bg); }
+        .btn-equals { background-color: var(--btn-eq-bg); color: var(--btn-eq-text); }
+        .span-2 { grid-column: span 2; aspect-ratio: auto; border-radius: 50px; }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <div class="display-container">
+        <div id="history-display"></div>
+        <div id="main-display">0</div>
+    </div>
+    <div class="buttons-grid">
+        <button class="btn-op btn-blue" data-action="clear">AC</button>
+        <button class="btn-op btn-blue" data-action="delete">DEL</button>
+        <button class="btn-op" data-action="percent">%</button>
+        <button class="btn-op" data-op="/">÷</button>
+        <button data-num="7">7</button><button data-num="8">8</button><button data-num="9">9</button>
+        <button class="btn-op" data-op="*">×</button>
+        <button data-num="4">4</button><button data-num="5">5</button><button data-num="6">6</button>
+        <button class="btn-op" data-op="-">−</button>
+        <button data-num="1">1</button><button data-num="2">2</button><button data-num="3">3</button>
+        <button class="btn-op" data-op="+">+</button>
+        <button class="span-2" data-num="0">0</button>
+        <button data-num=".">.</button>
+        <button class="btn-equals" data-action="calculate">=</button>
+    </div>
+</div>
+
+<script>
+    let current = '0', prev = '', op = undefined;
+    const mainD = document.getElementById('main-display'), histD = document.getElementById('history-display');
+
+    document.querySelector('.buttons-grid').addEventListener('click', e => {
+        const btn = e.target;
+        if (btn.dataset.num) {
+            if (btn.dataset.num === '.' && current.includes('.')) return;
+            current = current === '0' ? btn.dataset.num : current + btn.dataset.num;
+        } else if (btn.dataset.op) {
+            if (current === '') return;
+            if (prev !== '') compute();
+            op = btn.dataset.op; prev = current; current = '';
+        } else if (btn.dataset.action) {
+            const act = btn.dataset.action;
+            if (act === 'clear') { current = '0'; prev = ''; op = undefined; }
+            else if (act === 'delete') current = current.length > 1 ? current.slice(0, -1) : '0';
+            else if (act === 'calculate') compute();
+            else if (act === 'percent') current = (parseFloat(current)/100).toString();
+        }
+        update();
+    });
+
+    function compute() {
+        let res, p = parseFloat(prev), c = parseFloat(current);
+        if (isNaN(p) || isNaN(c)) return;
+        switch (op) {
+            case '+': res = p + c; break; case '-': res = p - c; break;
+            case '*': res = p * c; break; case '/': res = p / c; break;
+            default: return;
+        }
+        current = res.toString(); op = undefined; prev = '';
+    }
+
+    function update() {
+        mainD.innerText = current.length > 9 ? parseFloat(current).toPrecision(5) : current;
+        histD.innerText = op ? `${prev} ${op}` : '';
+    }
+
+    // PWA Registration
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js').catch(console.error);
+        });
+    }
+</script>
+</body>
+</html>
